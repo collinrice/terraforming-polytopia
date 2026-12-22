@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Warmth grey box</title>
+<style>
+:root{--bg:#20242b;--card:#2c323b;--line:#444c58;--ink:#f1f3f5;--dim:#a9b2bd;--hot:#ffb35c;--go:#4c8dff}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{font:500 15px/1.35 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 10px);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;border-radius:10px;background:var(--card);min-height:44px;padding:8px 12px;touch-action:manipulation}
+button:disabled{opacity:.4}
+.go{background:var(--go);color:#fff;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}
+.top b{font-size:20px}.dim{color:var(--dim)}
+.bar{height:12px;border-radius:6px;background:var(--card);margin:6px 0 10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);transition:width .3s}
+#map{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;background:#14171b;padding:2px;border-radius:8px}
+.t{position:relative;aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;min-height:0;padding:0;color:#2a3038}
+.fog{background:#181c22}.ice{background:#b9cfdc}.seed{background:#cfc6ba}.rock{background:#6b6560;color:#d8d2cb}
+.awake.ice{background:#3fa9c9}.awake.seed{background:#79b956}
+.just{animation:pop .4s}@keyframes pop{0%{transform:scale(.5);background:#ffe08a}60%{transform:scale(1.15)}}
+.out:not(.fog){filter:brightness(.72)}
+.b{background:#fff;border-radius:4px;width:82%;height:82%;display:grid;place-items:center;line-height:1;font-size:13px;color:#23272e}.b small{font-size:11px;color:#b45a00;font-weight:700}
+.city{background:#2a3038;color:#fff}.city small{color:#ffd9a8}
+.sc{position:absolute;right:1px;bottom:1px;width:15px;height:15px;border-radius:50%;background:#e2402f;border:2px solid #fff}.sc.on{background:#ffdf3d;border-color:#23272e}
+.can{box-shadow:inset 0 0 0 3px #ffdf3d}.can em{position:absolute;inset:auto 0 0;font:700 11px/14px system-ui;background:#23272e;color:#ffdf3d;text-align:center;border-radius:0 0 4px 4px}
+.pick{box-shadow:inset 0 0 0 4px #fff,0 0 0 2px #fff;z-index:2}.chain{box-shadow:inset 0 0 0 3px #ff7a1a}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 6px}.tabs button{padding:5px 2px;font-size:13px;font-weight:600;line-height:1.2}.tabs b{display:block;font-size:17px;color:var(--hot)}.tabs .on{background:var(--ink);color:#20242b}.tabs .on b{color:#b45a00}
+#panel{min-height:104px}
+.row{display:flex;gap:8px;overflow-x:auto;margin:0 -10px;padding:0 10px 4px;scrollbar-width:none;touch-action:pan-x}.row button{flex:0 0 138px;text-align:left;line-height:1.25;font-size:13px;display:flex;flex-direction:column;border:2px solid transparent;touch-action:pan-x}.row b{font-size:15px;display:flex;justify-content:space-between}.row.sm button{flex:0 0 auto}.row.sm b{gap:8px}.row .on{border-color:#ffdf3d}
+.say{padding:4px 0 8px;min-height:48px}
+.end{display:grid;grid-template-columns:auto auto 1fr;gap:8px;margin-top:8px}
+.home{display:grid;gap:12px;padding:24px 6px}.home h1{font-size:28px}.home li{margin:6px 0}.home ul{padding-left:20px}.home .go span{display:block;font-weight:500;font-size:14px}
+</style></head><body><div id="app"></div>
+<script type="module">
+import * as G from './rules.js';
+const app=document.getElementById('app'),B=G.BUILDINGS,LET={heater:'H',green:'G',mirror:'M',pump:'P',beacon:'B',hub:'U',mine:'E'};
+const get=()=>{try{const s=JSON.parse(localStorage.getItem('warmth.save'));return s?.v===1?s:null}catch{return null}},put=(v)=>{try{localStorage.setItem('warmth.save',JSON.stringify(v))}catch{}};
+let S=null,past=[],tab='explore',sc=0,bld='heater',pend=null,asleep=new Set(),just=new Set(),busy=false,msg='';
+const start=(seed,mode)=>{S=G.newGame(seed,mode);past=[];tab='explore';sc=0;bld='heater';pend=null;msg='';put(S);draw()};
+const price=(type,c)=>Math.max(0,c-Math.max(0,G.credit(S,type)));
+function home(){const s=get();app.innerHTML=`<div class="home"><h1>Warmth grey box</h1><p>Everything has a number and wakes when Warmth reaches it. Waking adds Warmth, so one thaw can set off the next.</p>
+<ul><li>Reach ${G.T.goal} Warmth within ${G.TURNS} turns.</li><li>Cold takes 1 Warmth every turn. At 0 you freeze.</li><li>Nothing you wake ever freezes again.</li><li>Land in fog can't wake until you find it.</li><li>Buildings go on awake land inside a city's borders, and each has one layout rule. Each copy costs 1 more than the last.</li><li>Cities grow, and claim more land, as the land around them wakes and fills.</li></ul>
+${s&&!s.over?'<button class="go" data-a="resume">Continue your game</button>':''}
+<button class="go" data-a="new" data-v="energy">Version A: Energy only<span>Do as much as you can pay for each turn.</span></button>
+<button class="go" data-a="new" data-v="five">Version B: Five actions<span>Use 2 kinds of action a turn. The longer one rests, the more it pays toward its own cost.</span></button></div>`}
+function legal(){const m=new Map();if(S.over||busy)return m;
+ if(tab==='explore'){const u=S.scouts[sc];for(const[i,d]of G.steps(S,u))m.set(i,d)}
+ if(tab==='thaw')S.tiles.forEach((t,i)=>{if(G.canThaw(S,i))m.set(i,price('thaw',G.thawCost(S,i)))});
+ if(tab==='build')S.tiles.forEach((t,i)=>{if(G.canBuild(S,bld,i))m.set(i,bld==='mine'?'+2':gain(i))});return m}
+function gain(i){const c=G.clone(S);c.energy=999;c.open=null;c.acts=2;const p=G.preview(c,{type:'build',b:bld,i});return p?(p.gain>=0?'+':'')+p.gain:'?'}
+function action(i){return tab==='thaw'?{type:'thaw',i}:{type:'build',b:bld,i}}
+function draw(){if(!S)return home();
+ const w=G.warmth(S)-asleep.size,L=legal(),five=S.mode==='five',pv=pend!==null&&G.preview(S,action(pend)),chain=new Set((pv?.woke||[]).map((x)=>x.i).filter((i)=>i!==pend));
+ const cells=S.tiles.map((t,i)=>{const c=G.cityAt(S,i),aw=t.awake&&!asleep.has(i);let cls=!t.seen?'fog':`${t.k} ${aw?'awake':''} ${t.city===null?'out':''}`,h='';
+  if(t.seen){if(c)h=`<span class="b city">C<small>${G.sizeOf(S,c)}</small></span>`;else if(t.b)h=`<span class="b">${LET[t.b]}<small>${t.b==='mine'?'+2e':'+'+G.heatOf(S,i)}</small></span>`;else if(!aw&&t.k!=='rock')h=t.n}
+  const k=S.scouts.findIndex((u)=>u.i===i);if(k>=0)h+=`<span class="sc ${tab==='explore'&&k===sc?'on':''}"></span>`;
+  if(L.has(i)){cls+=' can';if(!(k>=0))h+=`<em>${L.get(i)}</em>`}if(chain.has(i))cls+=' chain';if(i===pend)cls+=' pick';if(just.has(i))cls+=' just';
+  return `<button class="t ${cls}" data-t="${i}" aria-label="Tile ${i%9+1},${Math.floor(i/9)+1}">${h}</button>`}).join('');
+ const keep=document.querySelector('.row')?.scrollLeft||0;
+ app.innerHTML=`<div class="top"><span>Warmth <b style="color:var(--hot)">${w}</b><span class="dim">/${G.T.goal}</span></span><span>Energy <b>${S.energy}</b> <span class="dim">+${G.income(S)}</span></span><span>Turn <b>${S.turn}</b><span class="dim">/${G.TURNS}</span></span></div><div class="bar"><i style="width:${Math.max(0,Math.min(100,w/G.T.goal*100))}%"></i></div>
+ <div id="map">${cells}</div>${S.over&&!busy?over():`<div class="tabs">${G.ACTIONS.map((a)=>{const c=G.credit(S,a);return `<button class="${a===tab?'on':''}" data-a="tab" data-v="${a}" ${five&&c<0?'style="opacity:.45"':''}>${five?`<b>${c<0?S.rest[a]:c}</b>`:''}${a[0].toUpperCase()+a.slice(1)}</button>`}).join('')}</div><div id="panel">${panel(pv)}</div>
+ <div class="end">${pend!==null?`<button data-a="cancel">Cancel</button>${confirmBar(pv,tab==='thaw'?G.thawCost(S,pend):G.buildCost(S,bld))}`:`<button data-a="menu">Menu</button><button data-a="undo" ${past.length?'':'disabled'}>Undo</button><button class="go" data-a="end" ${busy?'disabled':''}>End turn${five?` <span style="font-weight:500">(${S.acts} action${S.acts===1?'':'s'} left)</span>`:''}</button>`}</div>`}`;
+ const r=document.querySelector('.row');if(r)r.scrollLeft=keep}
+function confirmBar(pv,cost){const c=G.credit(S,tab),ok=!!pv;return `<button class="go" style="grid-column:2/4" data-a="ok" ${ok?'':'disabled'}>${ok?`${tab==='thaw'?'Thaw':'Build'} for ${price(tab,cost)}: ${pv.gain>=0?'+':''}${pv.gain} Warmth${pv.woke.length>(tab==='thaw'?1:0)?`, wakes ${pv.woke.length}`:''}`:c<0?'No actions left this turn':`Needs ${price(tab,cost)-S.energy} more energy`}</button>`}
+function panel(pv){if(msg)return `<p class="say">${msg}</p>`;const five=S.mode==='five',c=G.credit(S,tab);
+ if(five&&c<0&&tab!=='build'&&tab!=='research')return `<p class="say">No actions left this turn. ${tab[0].toUpperCase()+tab.slice(1)} will be at strength ${Math.min(G.MAX_REST,S.rest[tab]+1)} next turn.</p>`;
+ const help=five&&tab!=='explore'?`<span class="dim"> This action pays ${Math.max(0,c)} toward it.</span>`:'';
+ if(tab==='explore')return `<p class="say">Tap a scout, then a yellow tile. ${five?`Your scouts share ${Math.max(0,c)} steps.`:`This scout has ${S.scouts[sc].left} step${S.scouts[sc].left===1?'':'s'} left.`}</p>`;
+ if(tab==='thaw')return `<p class="say">Wake one tile early. The price is how far its number is above your Warmth.${help}</p>`;
+ if(tab==='build')return `<div class="row sm">${Object.entries(B).map(([k,b])=>{const lock=b.tech&&!S.tech.includes(k);return `<button class="${k===bld?'on':''}" data-a="bld" data-v="${k}" ${lock?'style="opacity:.5"':''}><b><span>${LET[k]} ${b.name}</span><span>${lock?'':price('build',G.buildCost(S,k))}</span></b></button>`}).join('')}</div><p class="say" style="min-height:48px">${B[bld].rule} <span class="dim">${B[bld].tech&&!S.tech.includes(bld)?'Research it first.':'Yellow shows the total Warmth change.'}</span></p>`;
+ if(tab==='settle')return `<p class="say">Found a city where a scout stands, at least 3 tiles from your others.${help}</p>`+S.scouts.map((u,k)=>{const ok=G.canSettle(S,u),cost=G.settleCost(S);return `<button class="go" style="width:100%;margin-bottom:6px" data-a="settle" data-v="${k}" ${ok&&G.canAfford(S,'settle',cost)?'':'disabled'}>Scout ${k+1}: ${ok?`settle for ${price('settle',cost)}`:'too close to a city'}</button>`}).join('');
+ return `<div class="row">${Object.entries(B).filter(([,b])=>b.tech).map(([k,b])=>{const has=S.tech.includes(k),cost=G.techCost(S);return `<button data-a="learn" data-v="${k}" ${has||!G.canAfford(S,'research',cost)?'disabled':''}><b><span>${b.name}</span><span>${has?'Known':price('research',cost)}</span></b>${b.rule}</button>`}).join('')}</div><p class="say dim">Each one costs 2 more than the last.${help}</p>`}
+function over(){const o=S.over,j=S.log.map((w,k)=>w-(S.log[k-1]??w)),best=Math.max(0,...j),other=S.mode==='five'?'energy':'five';return `<div class="home" style="padding:14px 0"><h1>${o.win?`The planet woke on turn ${o.turn}`:o.why==='frozen'?'The planet froze over':'Time ran out'}</h1><p>${best>0?`Biggest surge between turns: +${best} Warmth, on turn ${j.indexOf(best)+1}.`:''}</p><button class="go" data-a="other">Same map in Version ${other==='five'?'B':'A'}</button><button data-a="again">Replay this map</button><button data-a="new" data-v="${S.mode}">New map</button><button data-a="menu">Menu</button></div>`}
+const pause=(ms)=>new Promise((r)=>setTimeout(r,ms));
+async function doIt(a){if(busy)return;const snap=JSON.stringify(S),seen=S.tiles.filter((t)=>t.seen).length,r=G.act(S,a);if(!r)return;pend=null;msg='';
+ if(a.type==='end'||S.tiles.filter((t)=>t.seen).length!==seen)past=[];else past.push(snap);
+ put(S);if(r.woke.length){busy=true;asleep=new Set(r.woke.map((x)=>x.i));const n=Math.max(...r.woke.map((x)=>x.wave));for(let k=0;k<=n;k++){just=new Set(r.woke.filter((x)=>x.wave===k).map((x)=>x.i));just.forEach((i)=>asleep.delete(i));draw();await pause(k<n?320:380)}just=new Set();asleep=new Set();busy=false}draw()}
+const A={menu:()=>{S=null;home()},resume:()=>{S=get();past=[];pend=null;draw()},new:(v)=>start(Math.floor(Math.random()*1e9),v),again:()=>start(S.seed,S.mode),other:()=>start(S.seed,S.mode==='five'?'energy':'five'),
+ cancel:()=>{pend=null;draw()},tab:(v)=>{tab=v;pend=null;msg='';draw()},bld:(v)=>{bld=v;pend=null;draw()},undo:()=>{if(past.length&&!busy){S=JSON.parse(past.pop());pend=null;put(S);draw()}},ok:()=>doIt(action(pend)),settle:(v)=>doIt({type:'settle',id:+v}),learn:(v)=>doIt({type:'research',b:v}),end:()=>doIt({type:'end'})};
+function tile(i){if(busy||S.over)return;const L=legal();
+ if(tab==='explore'){const k=S.scouts.findIndex((u)=>u.i===i);if(k>=0){sc=k;return draw()}if(L.has(i))return doIt({type:'explore',id:sc,i});return info(i)}
+ if(pend===i){if(G.preview(S,action(i)))return doIt(action(i));return}
+ if(L.has(i)){pend=i;msg='';return draw()}pend=null;info(i)}
+function info(i){const t=S.tiles[i],c=G.cityAt(S,i);msg=!t.seen?'Fog. Send a scout to see what is here.':c?`City, size ${G.sizeOf(S,c)}. ${G.nextSize(S,c)?`Developed ${G.developed(S,c)} of ${G.nextSize(S,c)} for the next size.`:'Fully grown.'} Gives ${G.sizeOf(S,c)} energy a turn.`:t.b?`${B[t.b].name}. ${B[t.b].rule}`:t.k==='rock'?'Rock. Blocks scouts and never wakes. Mines can go here.':t.awake?(t.k==='ice'?'Lake. Pumps want to touch these.':'Open meadow. Greenhouses want to touch these, and you can build here.')+(t.city===null?' Outside your borders.':''):`${t.k==='ice'?'Ice. Melts into a lake':'Frozen ground. Becomes meadow'} at Warmth ${t.n}.`;draw();msg=''}
+document.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.t)tile(+b.dataset.t);else A[b.dataset.a]?.(b.dataset.v)});
+home();if(location.hash==='#dev')window.dev={get S(){return S},G};
+</script></body></html>

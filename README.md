@@ -13,6 +13,10 @@ It is a Progressive Web App made of plain static files. There is no build step, 
 
 An installed copy picks up a new release the next time it is opened online.
 
+## Prototype
+
+`proto/` is a separate, deliberately plain test of a new direction built around one number, Warmth. Open it at `/proto/`. Its rules are in `proto/rules.js`, and `node proto/balance.js` compares four styles of play.
+
 ## Develop
 
 ```
