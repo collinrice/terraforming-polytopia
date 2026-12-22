@@ -1,0 +1,11 @@
+{
+  "name": "rustbloom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test",
+    "balance": "node tools/balance.js",
+    "stamp": "node tools/stamp.js"
+  }
+}
